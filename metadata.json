@@ -1,0 +1,6 @@
+{
+  "name": "Santa's Secret Kitchen",
+  "description": "A cozy, suspenseful single-player typing, cooking, and stealth survival game where you prepare Christmas dishes before Santa arrives.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
