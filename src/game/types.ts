@@ -186,6 +186,9 @@ export type RankGrade = 'S+' | 'S' | 'A' | 'B' | 'C' | 'D';
 
 export interface RankBreakdown {
   totalScore: number;
+  baseScore: number;
+  difficultyMultiplier: number;
+  recipeTier: 1 | 2 | 3;
   grade: RankGrade;
   title: string;
   foodQualityPct: number;
@@ -201,6 +204,7 @@ export interface RankBreakdown {
 
 export interface RunRecord {
   id: string;
+  playerName?: string;
   timestamp: number;
   recipeId: string;
   recipeName: string;
@@ -228,6 +232,7 @@ export interface GameSettings {
 }
 
 export interface PersistedProfile {
+  lastPlayerName?: string;
   runs: RunRecord[];
   achievements: {
     extraBakedChampion: boolean;

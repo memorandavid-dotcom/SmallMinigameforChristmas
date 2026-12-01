@@ -22,7 +22,8 @@ export function RankingsModal({ profile, onClose }: RankingsModalProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Personal Rankings"
+      aria-label="Kitchen Leaderboard"
+      data-testid="leaderboard-dialog"
       className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-[#120b08]/95 p-4 sm:py-8"
     >
       <div className="mx-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-[#5a3c2a] bg-[#1a110d] shadow-2xl">
@@ -30,13 +31,13 @@ export function RankingsModal({ profile, onClose }: RankingsModalProps) {
           <div className="flex items-center gap-2.5">
             <Trophy className="h-5 w-5 text-[#f1c47b]" aria-hidden="true" />
             <h2 className="font-display text-2xl font-bold text-[#fff5e8]">
-              Kitchen Hall of Fame
+              Kitchen Leaderboard
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close Personal Rankings"
+            aria-label="Close Kitchen Leaderboard"
             className="rounded-lg border border-[#4f3526] bg-[#261913] p-2 text-[#e6d3bc] hover:bg-[#35231b]"
           >
             <X className="h-4 w-4" />
@@ -132,10 +133,11 @@ export function RankingsModal({ profile, onClose }: RankingsModalProps) {
           </div>
 
           <p className="text-xs leading-relaxed text-[#b59d84]">
-            <strong className="text-[#f1c47b]">How Ranks Work: </strong>
-            Accuracy &amp; First-Try Precision (35%) · Accuracy-Weighted Speed &amp; Rhythm (20%)
-            · Cooking &amp; Ingredients (20%) · Plating (15%) · Stealth &amp; Time Left (10%) ·
-            Extra Baked Bonus (+60). S+ 940+ · S 870+ · A 780+ · B 660+ · C 520+.
+            <strong className="text-[#f1c47b]">Difficulty-Scaled Scoring: </strong>
+            Base performance (up to 1,000 pts across typing precision, stove timing, plating, and
+            stealth) is multiplied by recipe difficulty (Tier 1: 1.0x · Tier 2: 1.15x · Tier 3:
+            1.30x) and shift mode (Normal: 1.0x · Extra Baked: 1.35x + 100 bonus). Higher
+            difficulty earns higher leaderboard scores.
           </p>
 
           {filteredRuns.length === 0 ? (
@@ -148,6 +150,7 @@ export function RankingsModal({ profile, onClose }: RankingsModalProps) {
                 <thead className="border-b border-[#442d20] bg-[#261913] text-[#d6bfa7]">
                   <tr>
                     <th className="px-3 py-2.5">#</th>
+                    <th className="px-3 py-2.5">Chef</th>
                     <th className="px-3 py-2.5">Rank</th>
                     <th className="px-3 py-2.5">Recipe</th>
                     <th className="px-3 py-2.5">Mode</th>
@@ -160,6 +163,9 @@ export function RankingsModal({ profile, onClose }: RankingsModalProps) {
                   {filteredRuns.slice(0, 20).map((run, idx) => (
                     <tr key={run.id} className="hover:bg-[#261913]">
                       <td className="px-3 py-2.5 font-mono-tabular text-[#a9917a]">{idx + 1}</td>
+                      <td className="px-3 py-2.5 font-semibold text-[#fff5e8]">
+                        {run.playerName || 'Anonymous Chef'}
+                      </td>
                       <td className="px-3 py-2.5 font-bold text-[#f1c47b]">
                         {run.rank.grade} · {run.rank.title}
                       </td>

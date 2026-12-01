@@ -31,6 +31,7 @@ import {
   loadProfile,
   recordRunToProfile,
   saveProfile,
+  updateRunPlayerName,
 } from './game/storage';
 import { audioEngine } from './game/audioEngine';
 import { SnowCanvas } from './components/SnowCanvas';
@@ -67,6 +68,7 @@ export default function App() {
   const [penaltyToast, setPenaltyToast] = useState<string | null>(null);
   const [completedRun, setCompletedRun] = useState<RunRecord | null>(null);
   const [previousBestBeforeRun, setPreviousBestBeforeRun] = useState<number | null>(null);
+  const [showResultLeaderboard, setShowResultLeaderboard] = useState(false);
 
   // Accumulated Run Telemetry Refs
   const promptMetricsRef = useRef<TypingPromptMetrics[]>([]);
@@ -118,6 +120,7 @@ export default function App() {
       const rank = calculatePerformanceRank({
         victory,
         difficulty,
+        recipeTier: selectedRecipe.difficultyTier,
         typing: typingAgg,
         cookingScore,
         ingredientMistakes: ingredientMistakesRef.current,
@@ -141,6 +144,7 @@ export default function App() {
 
       const runRecord: RunRecord = {
         id: `run-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        playerName: profile.lastPlayerName?.trim() || 'Anonymous Chef',
         timestamp: Date.now(),
         recipeId: selectedRecipe.id,
         recipeName: selectedRecipe.name,
@@ -194,6 +198,7 @@ export default function App() {
       setLiveStats({ wpm: 0, cpm: 0, accuracyPct: 100, corrections: 0 });
       setPenaltyToast(null);
       setCompletedRun(null);
+      setShowResultLeaderboard(false);
       setTitleModal('none');
       setScreen('playing');
 
@@ -444,6 +449,15 @@ export default function App() {
     fresh.settings = profile.settings;
     setProfile(fresh);
     saveProfile(fresh);
+  };
+
+  const handleSaveRunPlayerName = (runId: string, rawName: string) => {
+    const nextProfile = updateRunPlayerName(profile, runId, rawName);
+    setProfile(nextProfile);
+    const updatedRun = nextProfile.runs.find((r) => r.id === runId);
+    if (updatedRun) {
+      setCompletedRun(updatedRun);
+    }
   };
 
   const proximityPct = getSantaProximityPct(stealth);
@@ -718,12 +732,20 @@ export default function App() {
           run={completedRun}
           previousBestScore={previousBestBeforeRun}
           recipeImagePath={selectedRecipe.imagePath}
+          initialPlayerName={profile.lastPlayerName ?? ''}
+          onSavePlayerName={(name) => handleSaveRunPlayerName(completedRun.id, name)}
+          onOpenLeaderboard={() => setShowResultLeaderboard(true)}
           onRetry={() => startNewRun()}
           onMainMenu={() => {
             audioEngine.stopMusic();
+            setShowResultLeaderboard(false);
             setScreen('title');
           }}
         />
+      )}
+
+      {screen === 'gameover' && showResultLeaderboard && (
+        <RankingsModal profile={profile} onClose={() => setShowResultLeaderboard(false)} />
       )}
 
       {screen === 'paused' && (

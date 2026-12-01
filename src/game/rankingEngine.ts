@@ -9,6 +9,7 @@ import type {
 export interface RankInput {
   victory: boolean;
   difficulty: DifficultyMode;
+  recipeTier?: 1 | 2 | 3;
   typing: AggregateTypingStats;
   cookingScore: number; // 0..100
   ingredientMistakes: number;
@@ -37,10 +38,20 @@ export function getGradeFromScore(score: number, victory: boolean): RankGrade {
   return 'D';
 }
 
+export function getDifficultyMultiplier(
+  difficulty: DifficultyMode,
+  recipeTier: 1 | 2 | 3 = 1
+): number {
+  const modeMultiplier = difficulty === 'extra_baked' ? 1.35 : 1.0;
+  const tierMultiplier = recipeTier === 3 ? 1.3 : recipeTier === 2 ? 1.15 : 1.0;
+  return Number((modeMultiplier * tierMultiplier).toFixed(2));
+}
+
 export function calculatePerformanceRank(input: RankInput): RankBreakdown {
   const {
     victory,
     difficulty,
+    recipeTier = 1,
     typing,
     cookingScore,
     ingredientMistakes,
@@ -51,7 +62,6 @@ export function calculatePerformanceRank(input: RankInput): RankBreakdown {
   } = input;
 
   // 1. Accuracy & Craft (350 pts max)
-  // Fast typing with sloppy accuracy is penalized sharply because accuracy carries 35% + gates speed!
   const accNorm = Math.max(0, Math.min(1, typing.accuracyPct / 100));
   const firstAttemptNorm = Math.max(0, Math.min(1, typing.firstAttemptAccuracyPct / 100));
   const errorPenalty = Math.min(
@@ -63,10 +73,9 @@ export function calculatePerformanceRank(input: RankInput): RankBreakdown {
   );
 
   // 2. Speed & Consistency (200 pts max)
-  // Speed is multiplied by an accuracy gate so reckless speed-mashing cannot score high.
   const targetWpm = difficulty === 'extra_baked' ? 68 : 55;
   const wpmNorm = Math.max(0, Math.min(1, typing.wpm / targetWpm));
-  const accuracyGate = Math.pow(accNorm, 1.5); // 70% acc => 0.58x gate; 98% acc => 0.97x gate
+  const accuracyGate = Math.pow(accNorm, 1.5);
   const consistencyNorm = Math.max(0, Math.min(1, typing.consistencyPct / 100));
   const speedConsistencyScore = Math.round(
     wpmNorm * accuracyGate * 130 + consistencyNorm * 70
@@ -90,19 +99,20 @@ export function calculatePerformanceRank(input: RankInput): RankBreakdown {
     (Math.max(0, Math.min(100, stealth.stealthScore)) / 100) * 60 + timeRatio * 40
   );
 
-  // Extra Baked transparent mastery bonus (+60 if victorious with >=85% accuracy)
-  const extraBakedBonus =
-    victory && difficulty === 'extra_baked' && typing.accuracyPct >= 85 ? 60 : 0;
-
-  const rawTotal =
+  const rawBase =
     typingAccuracyScore +
     speedConsistencyScore +
     cookingMasteryScore +
     platingQualityScore +
-    stealthTimeScore +
-    extraBakedBonus;
+    stealthTimeScore;
 
-  const totalScore = victory ? Math.min(1000, Math.max(0, rawTotal)) : Math.min(480, rawTotal);
+  const baseScore = victory ? Math.min(1000, Math.max(0, rawBase)) : Math.min(480, rawBase);
+
+  // Higher difficulty (Extra Baked + higher Recipe Tier) yields a higher final score
+  const difficultyMultiplier = getDifficultyMultiplier(difficulty, recipeTier);
+  const extraBakedBonus = victory && difficulty === 'extra_baked' ? 100 : 0;
+
+  const totalScore = Math.round(baseScore * difficultyMultiplier + extraBakedBonus);
 
   const foodQualityPct = Math.round(
     Math.max(
@@ -117,10 +127,13 @@ export function calculatePerformanceRank(input: RankInput): RankBreakdown {
     )
   );
 
-  const grade = getGradeFromScore(totalScore, victory);
+  const grade = getGradeFromScore(baseScore, victory);
 
   return {
     totalScore,
+    baseScore,
+    difficultyMultiplier,
+    recipeTier,
     grade,
     title: RANK_TITLES[grade],
     foodQualityPct,

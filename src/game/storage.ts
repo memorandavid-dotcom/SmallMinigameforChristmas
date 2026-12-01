@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
 
 export function createDefaultProfile(): PersistedProfile {
   return {
+    lastPlayerName: '',
     runs: [],
     achievements: {
       extraBakedChampion: false,
@@ -33,6 +34,7 @@ export function loadProfile(): PersistedProfile {
     if (!raw) return createDefaultProfile();
     const parsed = JSON.parse(raw) as Partial<PersistedProfile>;
     return {
+      lastPlayerName: typeof parsed.lastPlayerName === 'string' ? parsed.lastPlayerName : '',
       runs: Array.isArray(parsed.runs) ? parsed.runs : [],
       achievements: {
         extraBakedChampion: Boolean(parsed.achievements?.extraBakedChampion),
@@ -88,6 +90,25 @@ export function recordRunToProfile(
     },
   };
 
+  saveProfile(next);
+  return next;
+}
+
+export function updateRunPlayerName(
+  profile: PersistedProfile,
+  runId: string,
+  rawName: string
+): PersistedProfile {
+  const trimmed = rawName.trim().slice(0, 32);
+  const cleanName = trimmed || 'Anonymous Chef';
+  const runs = profile.runs.map((r) =>
+    r.id === runId ? { ...r, playerName: cleanName } : r
+  );
+  const next: PersistedProfile = {
+    ...profile,
+    lastPlayerName: trimmed || profile.lastPlayerName || '',
+    runs,
+  };
   saveProfile(next);
   return next;
 }

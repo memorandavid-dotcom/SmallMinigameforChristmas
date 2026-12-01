@@ -110,7 +110,7 @@ export function TitleScreen({
                   <span>Extra Baked Mode</span>
                 </div>
                 <div className="mt-0.5 text-[11px] opacity-85">
-                  Full culinary steps · Exact punctuation · Fast Santa
+                  Full steps · Exact punctuation · 1.35x+ score boost
                 </div>
               </button>
             </div>
@@ -175,10 +175,11 @@ export function TitleScreen({
             <button
               type="button"
               onClick={onOpenRankings}
+              data-testid="open-leaderboard-btn"
               className="flex items-center gap-2 rounded-lg border border-[#4a3223] bg-[#1d130f]/95 px-3.5 py-2 text-xs font-semibold text-[#f3e4d0] hover:border-[#e6a64c]"
             >
               <Trophy className="h-4 w-4 text-[#f1c47b]" aria-hidden="true" />
-              <span>Personal Rankings</span>
+              <span>Leaderboard</span>
             </button>
 
             <button

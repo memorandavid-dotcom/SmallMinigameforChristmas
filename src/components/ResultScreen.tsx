@@ -1,11 +1,23 @@
 import { useState } from 'react';
-import { RotateCcw, Home, Trophy, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  RotateCcw,
+  Home,
+  Trophy,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  UserPlus,
+} from 'lucide-react';
 import type { RunRecord } from '../game/types';
 
 interface ResultScreenProps {
   run: RunRecord;
   previousBestScore: number | null;
   recipeImagePath: string;
+  initialPlayerName?: string;
+  onSavePlayerName: (name: string) => void;
+  onOpenLeaderboard: () => void;
   onRetry: () => void;
   onMainMenu: () => void;
 }
@@ -14,10 +26,15 @@ export function ResultScreen({
   run,
   previousBestScore,
   recipeImagePath,
+  initialPlayerName = '',
+  onSavePlayerName,
+  onOpenLeaderboard,
   onRetry,
   onMainMenu,
 }: ResultScreenProps) {
   const [showAllTyping, setShowAllTyping] = useState(false);
+  const [playerName, setPlayerName] = useState(initialPlayerName);
+  const [nameSaved, setNameSaved] = useState(false);
 
   const isNewRecord =
     run.victory &&
@@ -25,6 +42,20 @@ export function ResultScreen({
 
   const delta =
     previousBestScore !== null ? run.rank.totalScore - previousBestScore : null;
+
+  const commitNameIfTyped = () => {
+    const trimmed = playerName.trim();
+    if (!nameSaved && trimmed.length > 0) {
+      onSavePlayerName(trimmed);
+      setNameSaved(true);
+    }
+  };
+
+  const handleNameSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSavePlayerName(playerName);
+    setNameSaved(true);
+  };
 
   const allTwelveTypingMetrics = [
     { k: 'WPM', v: `${run.typing.wpm}` },
@@ -54,8 +85,8 @@ export function ResultScreen({
         >
           <div>
             <div className="text-xs font-semibold uppercase tracking-wider text-[#f1c47b]">
-              {run.difficulty === 'extra_baked' ? 'Extra Baked' : 'Normal Shift'} ·{' '}
-              {run.recipeName}
+              {run.difficulty === 'extra_baked' ? 'Extra Baked' : 'Normal Shift'} · Tier{' '}
+              {run.rank.recipeTier} · {run.recipeName}
             </div>
             <h1 className="mt-1 font-display text-3xl font-bold text-[#fff5e8]">
               {run.victory
@@ -103,14 +134,22 @@ export function ResultScreen({
                     {run.rank.foodQualityPct}%
                   </span>
                 </div>
-                <div className="flex items-center justify-between py-2">
-                  <span className="text-[#5d4230]">Score</span>
-                  <span
-                    data-testid="result-score"
-                    className="font-mono-tabular font-bold text-[#8a4f1b]"
-                  >
-                    {run.rank.totalScore} / 1000
-                  </span>
+                <div className="py-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#5d4230]">Final Score</span>
+                    <span
+                      data-testid="result-score"
+                      className="font-mono-tabular font-bold text-[#8a4f1b]"
+                    >
+                      {run.rank.totalScore} pts
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-right font-mono-tabular text-[11px] text-[#78573d]">
+                    Base {run.rank.baseScore} × {run.rank.difficultyMultiplier.toFixed(2)}x
+                    {run.rank.components.extraBakedBonus > 0
+                      ? ` + ${run.rank.components.extraBakedBonus} bonus`
+                      : ''}
+                  </div>
                 </div>
                 <div className="flex items-center justify-between py-2">
                   <span className="text-[#5d4230]">Total Time</span>
@@ -147,6 +186,69 @@ export function ResultScreen({
 
           {/* Chef Scorecard */}
           <div className="space-y-5">
+            {/* End-of-Game Leaderboard Name Entry */}
+            <div className="rounded-xl border border-[#5c3e2c] bg-[#241712] p-4">
+              {!nameSaved ? (
+                <form onSubmit={handleNameSubmit} className="space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#f1c47b]">
+                    <UserPlus className="h-4 w-4" aria-hidden="true" />
+                    <label htmlFor="leaderboard-player-name">
+                      What&apos;s your name for the Kitchen Leaderboard?
+                    </label>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      id="leaderboard-player-name"
+                      data-testid="player-name-input"
+                      type="text"
+                      maxLength={32}
+                      value={playerName}
+                      onChange={(e) => setPlayerName(e.target.value)}
+                      placeholder="Enter your chef name..."
+                      className="flex-1 rounded-lg border border-[#614431] bg-[#140c09] px-3.5 py-2 text-sm text-[#fff5e8] placeholder-[#7c6553] focus:border-[#e6a64c] focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      data-testid="save-leaderboard-btn"
+                      className="rounded-lg bg-[#d98b34] px-4 py-2 text-xs font-bold text-[#170e09] transition-colors hover:bg-[#e89c46]"
+                    >
+                      Save to Leaderboard
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Added to leaderboard as{' '}
+                      <strong className="text-[#fff5e8]">
+                        {run.playerName || 'Anonymous Chef'}
+                      </strong>
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setNameSaved(false)}
+                      className="text-xs font-medium text-[#cba36b] hover:text-[#fff5e8]"
+                    >
+                      Edit name
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="view-leaderboard-btn"
+                      onClick={onOpenLeaderboard}
+                      className="flex items-center gap-1.5 rounded-lg border border-[#5a3d2b] bg-[#1a100c] px-3 py-1.5 text-xs font-semibold text-[#f1c47b] hover:border-[#e6a64c]"
+                    >
+                      <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>View Leaderboard</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* 4-Metric Highlight Strip */}
             <div className="grid grid-cols-2 divide-y divide-[#3a261b] border-y border-[#3a261b] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
               <div className="px-3 py-3">
@@ -267,7 +369,10 @@ export function ResultScreen({
             <div className="flex flex-wrap gap-3 pt-1">
               <button
                 type="button"
-                onClick={onRetry}
+                onClick={() => {
+                  commitNameIfTyped();
+                  onRetry();
+                }}
                 data-start="true"
                 data-testid="retry-btn"
                 className="flex items-center gap-2 rounded-xl bg-[#d98b34] px-6 py-3 text-sm font-bold text-[#170e09] hover:bg-[#e89c46]"
@@ -277,7 +382,10 @@ export function ResultScreen({
               </button>
               <button
                 type="button"
-                onClick={onMainMenu}
+                onClick={() => {
+                  commitNameIfTyped();
+                  onMainMenu();
+                }}
                 data-testid="main-menu-btn"
                 className="flex items-center gap-2 rounded-xl border border-[#523727] bg-[#261913] px-5 py-3 text-sm font-semibold text-[#f5e7d5] hover:bg-[#33221a]"
               >

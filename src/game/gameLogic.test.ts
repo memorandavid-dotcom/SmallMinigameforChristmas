@@ -23,7 +23,12 @@ import {
   toggleHideState,
 } from './stealthEngine';
 import { calculatePerformanceRank, getGradeFromScore } from './rankingEngine';
-import { computeCareerStats, createDefaultProfile, recordRunToProfile } from './storage';
+import {
+  computeCareerStats,
+  createDefaultProfile,
+  recordRunToProfile,
+  updateRunPlayerName,
+} from './storage';
 
 test('recipe database contains at least 5 complete Christmas recipes', () => {
   assert.ok(RECIPES.length >= 5);
@@ -281,4 +286,52 @@ test('storage profile records runs, unlocks Extra Baked achievement, and aggrega
   assert.equal(stats.victories, 1);
   assert.equal(stats.highestWpm, 65);
   assert.equal(stats.extraBakedBestScore, sampleRank.totalScore);
+
+  profile = updateRunPlayerName(profile, 'run-1', '  Chef Claus  ');
+  assert.equal(profile.runs[0].playerName, 'Chef Claus');
+  assert.equal(profile.lastPlayerName, 'Chef Claus');
+});
+
+test('higher difficulty mode and higher recipe tier yield higher final scores', () => {
+  const baseInput = {
+    victory: true,
+    typing: {
+      wpm: 60,
+      cpm: 300,
+      accuracyPct: 96,
+      correctWords: 45,
+      incorrectWords: 1,
+      spellingMistakes: 1,
+      grammarPunctuationMistakes: 0,
+      backspaces: 2,
+      corrections: 1,
+      totalTypingTimeSec: 45,
+      firstAttemptAccuracyPct: 95,
+      consistencyPct: 92,
+    },
+    cookingScore: 90,
+    ingredientMistakes: 0,
+    platingScore: 95,
+    stealth: {
+      timesHidden: 1,
+      successfulDodges: 1,
+      closeCalls: 0,
+      timeSpentHidingSec: 4,
+      stealthScore: 88,
+    },
+    timeRemainingSec: 70,
+    totalArrivalSec: 200,
+  };
+
+  const normalTier1 = calculatePerformanceRank({ ...baseInput, difficulty: 'normal', recipeTier: 1 });
+  const normalTier2 = calculatePerformanceRank({ ...baseInput, difficulty: 'normal', recipeTier: 2 });
+  const normalTier3 = calculatePerformanceRank({ ...baseInput, difficulty: 'normal', recipeTier: 3 });
+  const extraTier1 = calculatePerformanceRank({ ...baseInput, difficulty: 'extra_baked', recipeTier: 1 });
+  const extraTier3 = calculatePerformanceRank({ ...baseInput, difficulty: 'extra_baked', recipeTier: 3 });
+
+  assert.ok(normalTier2.totalScore > normalTier1.totalScore);
+  assert.ok(normalTier3.totalScore > normalTier2.totalScore);
+  assert.ok(extraTier1.totalScore > normalTier1.totalScore);
+  assert.ok(extraTier3.totalScore > extraTier1.totalScore);
+  assert.ok(extraTier3.totalScore > normalTier3.totalScore);
 });
